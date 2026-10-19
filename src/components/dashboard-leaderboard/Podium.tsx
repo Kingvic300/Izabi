@@ -21,58 +21,79 @@ export const Podium = ({ users, type, currentUserId }: PodiumProps) => {
     if (!users || users.length === 0) return null;
 
     const top = users.slice(0, 3);
+    // Visual order 2 · 1 · 3; 1st stands tallest in the middle.
+    const columnOrder = ['order-2', 'order-1', 'order-3'];
+    const stepHeight = ['h-28 sm:h-36', 'h-20 sm:h-24', 'h-14 sm:h-16'];
 
     return (
-        <ol className="grid grid-cols-1 gap-0 overflow-hidden rounded-lg border border-border bg-card md:grid-cols-3">
+        <ol className="grid grid-cols-3 items-end gap-2 sm:gap-4">
             {top.map((user, i) => {
                 const isYou = user._id === currentUserId;
+                const isFirst = i === 0;
                 const value =
                     type === 'xp' ? user.points.toLocaleString() : user.streak;
                 return (
                     <li
                         key={user._id}
-                        className={cn(
-                            'relative flex items-center gap-4 p-5 sm:p-6 md:flex-col md:items-start md:gap-5',
-                            i > 0 && 'border-t border-border md:border-l md:border-t-0',
-                            i === 0 &&
-                                'before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-foreground',
-                            isYou && 'bg-highlight/15',
-                        )}
+                        className={cn('flex min-w-0 flex-col', columnOrder[i])}
                     >
-                        <span className="tabular w-8 shrink-0 font-display text-4xl leading-none md:w-auto md:text-5xl">
-                            {i + 1}
-                        </span>
-                        <div className="flex min-w-0 flex-1 items-center gap-3 md:w-full">
-                            <Avatar className="h-11 w-11 shrink-0 border border-border">
+                        <div className="flex flex-col items-center px-1 pb-3 text-center">
+                            <Avatar
+                                className={cn(
+                                    'shrink-0 border border-border',
+                                    isFirst
+                                        ? 'h-14 w-14 sm:h-16 sm:w-16'
+                                        : 'h-11 w-11 sm:h-12 sm:w-12',
+                                )}
+                            >
                                 <AvatarImage src={avatarSrc(user)} alt="" />
                                 <AvatarFallback className="font-bold">
                                     {(user.firstName || 'S')[0]}
                                 </AvatarFallback>
                             </Avatar>
-                            <div className="min-w-0">
-                                <p className="truncate font-bold">
-                                    {displayName(user, t('leaderboard.scholar'))}
-                                    {isYou && (
-                                        <span className="ml-2 text-sm font-normal text-muted-foreground">
-                                            ({t('leaderboard.you_badge')})
-                                        </span>
+                            <p className="mt-2 line-clamp-2 w-full break-words text-sm font-bold leading-snug sm:text-base">
+                                {displayName(user, t('leaderboard.scholar'))}
+                            </p>
+                            {isYou && (
+                                <span className="text-xs text-muted-foreground">
+                                    ({t('leaderboard.you_badge')})
+                                </span>
+                            )}
+                            <p className="hidden w-full truncate text-sm text-muted-foreground sm:block">
+                                {user.institution || t('leaderboard.scholar')}
+                            </p>
+                            <p className="mt-2">
+                                <span
+                                    className={cn(
+                                        'tabular font-display leading-none',
+                                        isFirst
+                                            ? 'text-2xl sm:text-3xl'
+                                            : 'text-xl sm:text-2xl',
                                     )}
-                                </p>
-                                <p className="truncate text-sm text-muted-foreground">
-                                    {user.institution || t('leaderboard.scholar')}
-                                </p>
-                            </div>
+                                >
+                                    {value}
+                                </span>{' '}
+                                <span className="text-xs text-muted-foreground">
+                                    {type === 'xp'
+                                        ? t('leaderboard.xp_label')
+                                        : t('leaderboard.days_label')}
+                                </span>
+                            </p>
                         </div>
-                        <p className="shrink-0 text-right md:text-left">
-                            <span className="tabular block font-display text-2xl leading-none md:text-3xl">
-                                {value}
+                        <div
+                            className={cn(
+                                'flex items-start justify-center rounded-t-md border border-b-0 pt-2',
+                                stepHeight[i],
+                                isFirst
+                                    ? 'border-foreground bg-foreground text-background'
+                                    : 'border-border bg-card',
+                                isYou && !isFirst && 'bg-highlight/15',
+                            )}
+                        >
+                            <span className="tabular font-display text-3xl leading-none sm:text-4xl">
+                                {i + 1}
                             </span>
-                            <span className="mt-1 block text-xs text-muted-foreground">
-                                {type === 'xp'
-                                    ? t('leaderboard.xp_label')
-                                    : t('leaderboard.days_label')}
-                            </span>
-                        </p>
+                        </div>
                     </li>
                 );
             })}
