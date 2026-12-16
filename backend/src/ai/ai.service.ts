@@ -92,7 +92,7 @@ export class AiService {
         private vectorService: VectorService,
         private aiCacheService: AiCacheService,
     ) {
-        const keys = this.configService.get<string>('GROQ_API_KEYS');
+        const keys = this.configService.get<string>('WEKOYA_API_KEY');
         if (keys) {
             this.groqKeys = keys
                 .split(',')
@@ -328,19 +328,7 @@ export class AiService {
     private async getAvailableKeys(userId?: string): Promise<string[]> {
         const keys: string[] = [];
 
-        // 1. User Key (Priority)
-        if (userId && userId !== 'default-user') {
-            try {
-                const user = await this.usersService.findOne(userId);
-                if ((user as any).groqApiKey) {
-                    keys.push((user as any).groqApiKey);
-                }
-            } catch (e) {
-                // Ignore user lookup fail
-            }
-        }
-
-        // 2. System Keys
+        // System keys (per-user Groq keys are not valid for Wekoya)
         if (this.groqKeys.length > 0) {
             keys.push(...this.groqKeys);
         }
@@ -519,8 +507,8 @@ export class AiService {
     ) {
         const model =
             modelOverride ||
-            this.configService.get<string>('GROQ_MODEL') ||
-            'openai/gpt-oss-120b';
+            this.configService.get<string>('WEKOYA_MODEL') ||
+            'gpt-5.6-luna';
         // gpt-oss reasoning tokens count against max_tokens; keep them small so
         // tight caps (chunk mapping) still leave room for the actual answer.
         const reasoningParams = model.startsWith('openai/gpt-oss')
@@ -537,7 +525,7 @@ export class AiService {
 
         try {
             console.log(
-                `[AiService] Calling Groq API (Model: ${model}, Tokens: ${estimatedTokens})...`,
+                `[AiService] Calling Wekoya API (Model: ${model}, Tokens: ${estimatedTokens})...`,
             );
             const requestConfig: any = {
                 headers: {
@@ -550,7 +538,7 @@ export class AiService {
                 'axios-retry': { retries: 0 },
             };
             return await axios.post(
-                'https://api.groq.com/openai/v1/chat/completions',
+                `${this.configService.get<string>('WEKOYA_BASE_URL') || 'https://wekoya-api.wekoya.tech/v1'}/chat/completions`,
                 {
                     model,
                     messages,
@@ -568,22 +556,22 @@ export class AiService {
                     JSON.stringify(error.response.data) || error.message;
                 if (status === 413)
                     throw new PayloadTooLargeException(
-                        'Groq: Payload Too Large',
+                        'Wekoya: Payload Too Large',
                     );
                 if (status === 400)
-                    throw new BadRequestException(`Groq: Bad Request - ${msg}`);
+                    throw new BadRequestException(`Wekoya: Bad Request - ${msg}`);
                 if (status === 401)
-                    throw new UnauthorizedException('Groq: Unauthorized Key');
+                    throw new UnauthorizedException('Wekoya: Unauthorized Key');
                 if (status === 404)
                     throw new ServiceUnavailableException(
-                        `Groq: Model or Endpoint Not Found - ${msg}`,
+                        `Wekoya: Model or Endpoint Not Found - ${msg}`,
                     );
                 if (status === 429)
                     throw new ServiceUnavailableException(
-                        'Groq: Rate Limit Exceeded',
+                        'Wekoya: Rate Limit Exceeded',
                     );
                 if (status >= 500)
-                    throw new ServiceUnavailableException('Groq: Server Error');
+                    throw new ServiceUnavailableException('Wekoya: Server Error');
             }
 
             if (axios.isAxiosError(error)) {
@@ -600,7 +588,7 @@ export class AiService {
 
                 if (isNetworkOrTimeout) {
                     throw new ServiceUnavailableException(
-                        'Groq: Timeout/Network Error',
+                        'Wekoya: Timeout/Network Error',
                     );
                 }
             }
