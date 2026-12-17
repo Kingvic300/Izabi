@@ -37,7 +37,9 @@ export class VectorService {
             this.embedderLoading = (async () => {
                 const { pipeline, env } = await import('@xenova/transformers');
 
-                env.cacheDir = path.resolve(process.cwd(), '.cache');
+                env.cacheDir = process.env.VERCEL
+                    ? '/tmp/.cache'
+                    : path.resolve(process.cwd(), '.cache');
                 env.allowLocalModels = false;
 
                 this.logger.log('Loading embedding model...');

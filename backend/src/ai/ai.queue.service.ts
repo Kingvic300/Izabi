@@ -1,3 +1,4 @@
+import { keepAlive } from '../common/utils/keep-alive.js';
 import {
     BadRequestException,
     Injectable,
@@ -42,6 +43,8 @@ export class AiQueueService implements OnModuleInit, OnModuleDestroy {
     }
 
     onModuleInit() {
+        // No long-lived process on Vercel: requests and cron call drainQueue().
+        if (process.env.VERCEL) return;
         this.logger.log(
             `Starting AI background workers (interval=${this.pollIntervalMs}ms, concurrency=${this.concurrency})`,
         );
@@ -76,10 +79,11 @@ export class AiQueueService implements OnModuleInit, OnModuleDestroy {
             .exec();
 
         if (existing) {
+            keepAlive(this.drainQueue());
             return existing;
         }
 
-        return await this.aiJobModel.create({
+        const job = await this.aiJobModel.create({
             type: 'summarization',
             userId,
             input,
@@ -88,13 +92,18 @@ export class AiQueueService implements OnModuleInit, OnModuleDestroy {
             priority: meta.priority ?? 0,
             availableAt: new Date(),
         });
+        keepAlive(this.drainQueue());
+        return job;
     }
 
     async getJob(jobId: string): Promise<AiJobDocument | null> {
+        // Status polling also picks up retries on Vercel.
+        if (process.env.VERCEL) keepAlive(this.drainQueue());
         return this.aiJobModel.findById(jobId).exec();
     }
 
-    private async drainQueue() {
+    async drainQueue() {
+        const running: Promise<void>[] = [];
         if (this.activeWorkers >= this.concurrency) return;
 
         while (this.activeWorkers < this.concurrency) {
@@ -112,13 +121,16 @@ export class AiQueueService implements OnModuleInit, OnModuleDestroy {
                 },
             );
 
-            if (!job) return;
+            if (!job) break;
 
             this.activeWorkers++;
-            this.processJob(job).finally(() => {
-                this.activeWorkers--;
-            });
+            running.push(
+                this.processJob(job).finally(() => {
+                    this.activeWorkers--;
+                }),
+            );
         }
+        await Promise.all(running);
     }
 
     private classifyError(error: any, attempt: number): ProcessClassifierResult {

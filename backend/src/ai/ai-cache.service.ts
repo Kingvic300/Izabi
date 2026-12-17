@@ -1,3 +1,4 @@
+import { keepAlive } from '../common/utils/keep-alive.js';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -171,7 +172,7 @@ export class AiCacheService {
             { upsert: true, new: true, setDefaultsOnInsert: true },
         );
 
-        this.enqueueEmbeddingJob({
+        keepAlive(this.enqueueEmbeddingJob({
             userId,
             textHash,
             promptHash,
@@ -180,7 +181,7 @@ export class AiCacheService {
             this.logger.warn(
                 `[AiCache] Failed to enqueue embedding job: ${String(error)}`,
             ),
-        );
+        ));
     }
 
     async processEmbeddingJob(payload: {
@@ -401,6 +402,8 @@ export class AiCacheService {
         promptHash: string;
         normalizedText: string;
     }): Promise<void> {
+        // Vercel has no background worker, so embed right away.
+        if (process.env.VERCEL) return this.processEmbeddingJob(payload);
         await this.embeddingQueueService.enqueueEmbeddingJob(payload);
     }
 }

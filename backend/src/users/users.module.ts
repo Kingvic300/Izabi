@@ -15,6 +15,8 @@ import { QuizModule } from '../quiz/quiz.module';
 import { UsersScheduler } from './users.scheduler';
 import { LeaderboardModule } from '../leaderboard/leaderboard.module';
 
+import { UsersCronController } from './users-cron.controller';
+
 @Module({
     imports: [
         MongooseModule.forFeature([
@@ -27,7 +29,7 @@ import { LeaderboardModule } from '../leaderboard/leaderboard.module';
         LeaderboardModule,
         JwtModule.register({}),
     ],
-    controllers: [UsersController, AdminController],
+    controllers: [UsersController, AdminController, UsersCronController],
     providers: [UsersService, UsersScheduler, ImpersonationService],
     exports: [UsersService, ImpersonationService, MongooseModule, JwtModule],
 })

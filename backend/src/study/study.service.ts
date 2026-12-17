@@ -1,3 +1,4 @@
+import { keepAlive } from '../common/utils/keep-alive';
 import {
     Injectable,
     BadRequestException,
@@ -438,7 +439,7 @@ export class StudyService {
                 );
         }
 
-        this.processBackgroundMultiDirect(
+        keepAlive(this.processBackgroundMultiDirect(
             history,
             files,
             combinedText,
@@ -448,7 +449,7 @@ export class StudyService {
                 `[StudyService] Multi-direct background failure for ${history._id}:`,
                 err,
             );
-        });
+        }));
 
         return {
             success: true,
@@ -808,12 +809,12 @@ export class StudyService {
                 );
         }
 
-        this.processBackgroundText(history, data.text, config).catch((err) => {
+        keepAlive(this.processBackgroundText(history, data.text, config).catch((err) => {
             console.error(
                 `[StudyService] Text ingestion background failure for ${history._id}:`,
                 err,
             );
-        });
+        }));
 
         return {
             success: true,

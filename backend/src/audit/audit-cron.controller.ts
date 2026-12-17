@@ -39,11 +39,17 @@ export class CronController {
 
     @Get('daily-summary')
     async triggerDailySummary(
+        @Headers('authorization') authorization: string,
         @Headers('x-cron-secret') headerSecret: string,
         @Query('secret') querySecret: string,
         @Query('force') force?: string,
     ) {
-        this.validateSecret(headerSecret || querySecret);
+        // Vercel Cron sends "Authorization: Bearer <CRON_SECRET>".
+        this.validateSecret(
+            headerSecret ||
+                querySecret ||
+                authorization?.replace(/^Bearer /, ''),
+        );
         const isForce =
             force === '1' || force === 'true' || force === 'yes';
         return await this.auditScheduler.handleDailySummary(true, isForce);

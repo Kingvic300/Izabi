@@ -1,3 +1,4 @@
+import { keepAlive } from '../common/utils/keep-alive';
 import {
     Injectable,
     UnauthorizedException,
@@ -56,14 +57,14 @@ export class AuthService {
         const updatedUser = await this.usersService.checkIn(userId);
 
         // Create a fresh chat session on login (non-blocking).
-        this.aiService
+        keepAlive(this.aiService
             .createChatSession(userId)
             .catch((err) =>
                 console.warn(
                     '[AuthService] Failed to create chat session on login:',
                     err?.message || err,
                 ),
-            );
+            ));
 
         const tokens = await this.getTokens(userId, user.email, user.role);
         await this.updateRefreshToken(userId, tokens.refreshToken);

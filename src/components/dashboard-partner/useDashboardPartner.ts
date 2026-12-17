@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/apiClient';
 import { getPartnerSocket } from '@/lib/partnerSocket';
+import { REALTIME_ENABLED } from '@/constants';
 import { useAppToast } from '@/hooks/useAppToast';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type {
@@ -142,7 +143,19 @@ export const useDashboardPartner = () => {
         };
         document.addEventListener('visibilitychange', handleVisibility);
 
+        // Without WebSockets, poll for the partner's messages and check-ins.
+        const poll = REALTIME_ENABLED
+            ? undefined
+            : window.setInterval(() => {
+                  if (document.visibilityState !== 'visible') return;
+                  if (!partnershipRef.current) return;
+                  fetchActivity().catch((error) =>
+                      console.error('Failed to refresh partner activity:', error),
+                  );
+              }, 15000);
+
         return () => {
+            window.clearInterval(poll);
             socket.off('accountability:event', handleEvent);
             document.removeEventListener('visibilitychange', handleVisibility);
         };

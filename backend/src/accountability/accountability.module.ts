@@ -17,6 +17,8 @@ import {
 } from '../study/entities/study-history.entity';
 import { User, UserSchema } from '../users/entities/user.entity';
 
+import { AccountabilityCronController } from './accountability-cron.controller';
+
 @Module({
     imports: [
         MongooseModule.forFeature([
@@ -28,7 +30,7 @@ import { User, UserSchema } from '../users/entities/user.entity';
             { name: User.name, schema: UserSchema },
         ]),
     ],
-    controllers: [AccountabilityController],
+    controllers: [AccountabilityController, AccountabilityCronController],
     providers: [
         AccountabilityService,
         AccountabilityGateway,

@@ -37,6 +37,8 @@ export class EmbeddingWorkerService implements OnModuleInit, OnModuleDestroy {
     }
 
     onModuleInit() {
+        // No long-lived process on Vercel: requests and cron call drainQueue().
+        if (process.env.VERCEL) return;
         this.logger.log(
             `Starting embedding workers (interval=${this.pollIntervalMs}ms, concurrency=${this.concurrency})`,
         );
@@ -51,7 +53,8 @@ export class EmbeddingWorkerService implements OnModuleInit, OnModuleDestroy {
         if (this.timer) clearInterval(this.timer);
     }
 
-    private async drainQueue() {
+    async drainQueue() {
+        const running: Promise<void>[] = [];
         if (this.activeWorkers >= this.concurrency) return;
 
         while (this.activeWorkers < this.concurrency) {
@@ -69,13 +72,16 @@ export class EmbeddingWorkerService implements OnModuleInit, OnModuleDestroy {
                 },
             );
 
-            if (!job) return;
+            if (!job) break;
 
             this.activeWorkers++;
-            this.processJob(job).finally(() => {
-                this.activeWorkers--;
-            });
+            running.push(
+                this.processJob(job).finally(() => {
+                    this.activeWorkers--;
+                }),
+            );
         }
+        await Promise.all(running);
     }
 
     private classifyError(error: any, attempt: number): {

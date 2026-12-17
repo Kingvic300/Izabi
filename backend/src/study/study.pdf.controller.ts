@@ -1,3 +1,4 @@
+import { keepAlive } from '../common/utils/keep-alive';
 import {
     BadRequestException,
     Body,
@@ -138,7 +139,7 @@ export class StudyPdfController {
         });
 
         // Process in background (non-blocking)
-        this.processPDFSectionBackground(
+        keepAlive(this.processPDFSectionBackground(
             job._id.toString(),
             fileUrl,
             pageStart,
@@ -152,7 +153,7 @@ export class StudyPdfController {
                 `[StudyPdfController] Background PDF section processing failed:`,
                 err,
             );
-        });
+        }));
 
         return {
             success: true,

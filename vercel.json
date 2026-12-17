@@ -1,3 +1,21 @@
 {
-    "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+    "framework": "vite",
+    "installCommand": "npm ci && npm ci --prefix backend",
+    "buildCommand": "npm run build --prefix backend && VITE_UPLOAD_LIMIT_MB=4 npm run build",
+    "outputDirectory": "dist",
+    "functions": {
+        "api/index.js": {
+            "maxDuration": 300,
+            "excludeFiles": "backend/node_modules/onnxruntime-node/bin/napi-v3/{darwin,win32}/**"
+        }
+    },
+    "rewrites": [
+        { "source": "/api/(.*)", "destination": "/api/index" },
+        { "source": "/((?!api/).*)", "destination": "/index.html" }
+    ],
+    "crons": [
+        { "path": "/api/cron/daily-summary", "schedule": "5 0 * * *" },
+        { "path": "/api/cron/rank-snapshot", "schedule": "0 0 * * *" },
+        { "path": "/api/cron/partner-reminders", "schedule": "0 18 * * *" }
+    ]
 }

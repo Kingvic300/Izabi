@@ -27,7 +27,11 @@ const scheduleIdleShutdown = () => {
 const getOcrWorker = async () => {
     clearIdleTimer();
     if (!ocrWorkerPromise) {
-        ocrWorkerPromise = createWorker('eng');
+        ocrWorkerPromise = createWorker(
+            'eng',
+            undefined,
+            process.env.VERCEL ? { cachePath: '/tmp' } : {},
+        );
     }
     return ocrWorkerPromise;
 };
